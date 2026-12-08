@@ -10,25 +10,19 @@ Anyone evaluating a piece of third-party or open-source software before bringing
 
 ## Where it's heading
 
-A local tool that lets a user submit their own SBOM directly — instead of browsing fixed examples — has been written and has passed extensive testing; final verification on live hardware is in progress. The near-term goal is finishing that into this project's public GitHub repository as a working deliverable. Beyond that, the next real expansion is removing the last manual step entirely: letting someone simply name a piece of software they're considering — a repository or a container image — and have the tool generate its SBOM automatically, so no one needs to already have one in hand to use it.
+The core tool works today: a local web page where you upload your own CycloneDX SBOM and get a full report back, verified end-to-end on real hardware. The next planned improvement is letting you download the report you generate, so a result can be saved and shared rather than only viewed. The larger goal is removing the one requirement that remains — that you already have an SBOM in hand: a future version would let you name a piece of software directly (a source repository or a container image) and generate the SBOM for you with Syft, before running everything described here.
 
 ## Try it
 
-```
-python server.py
-```
+Quick start:
 
-Then open **http://127.0.0.1:8000** and upload a CycloneDX JSON SBOM. The page runs the full pipeline (Grype → coverage classification → combine) and shows the result as a dashboard. Nothing you upload is kept — each upload runs in its own temporary folder, deleted once the result is shown.
+1. Install [Grype](https://github.com/anchore/grype) and make sure it's on your PATH.
+2. Refresh its vulnerability database once: `grype db update`
+3. Start the server: `python server.py`
+4. Open **http://127.0.0.1:8000** in your browser — **this address only works while the server from step 3 is running.**
+5. Upload a CycloneDX JSON SBOM. The page runs the full pipeline (Grype → coverage → combine) and shows the result as a dashboard.
 
-Requires [Grype](https://github.com/anchore/grype) installed and on your PATH.
-
-Before your first scan — and whenever you want fresher results — update Grype's vulnerability database once:
-
-```
-grype db update
-```
-
-Scans use whatever database is already on the machine and do not download one mid-scan, so a scan stays fast and the database's date is recorded in the report. No other dependencies — everything here is Python's standard library.
+Nothing you upload is kept — each upload runs in its own temporary folder, deleted once the result is shown. Scans use whatever database is already on the machine and don't download one mid-scan, so a scan stays fast and the database's date is recorded in the report. No dependencies beyond Python's standard library and Grype.
 
 ## Run it from the command line
 
@@ -63,7 +57,13 @@ Python does. A live Grype scan on real software is the one check done by hand.
 
 ## What this doesn't claim to be
 
-This is an educational visibility and reporting aid, not a security certification. "Lookup-ready" means a lookup could be attempted, not that a component is safe. No known vulnerability found is not proof a component is safe — matches are joined by exact package URL, so a formatting difference could hide one. It's one snapshot: one tool version, one vulnerability database date, one copy of the source.
+This is an educational visibility and reporting aid, not a security assessment or certification. Specifically:
+
+- **It starts from an SBOM; it doesn't make one.** You need a CycloneDX SBOM in hand first — the tool doesn't fetch or inspect the software itself.
+- **"Lookup-ready" is not "safe."** It means a component could be looked up, not that it was found clean.
+- **No linked match is not proof of safety.** Findings are joined to components by exact package URL, so a formatting difference could hide a real match.
+- **"Outside scope" is not "unchecked."** A component outside this prototype's rules may still have been scanned by Grype — the report shows when that happened.
+- **It's one snapshot.** One tool version, one vulnerability-database date, one copy of the source. Re-running with a newer database can change the result.
 
 ## Repository layout
 
