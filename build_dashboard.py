@@ -8,6 +8,10 @@ Reads coverage.csv (via combined-report.csv, which already carries every
 coverage field) and grype.json from --outdir. No build step, no
 dependencies -- the output is one HTML file you open directly.
 
+The page is dark by design and carries a "Download report" button that
+saves a static snapshot of the report, entirely in the browser (nothing
+is sent anywhere).
+
 Also usable as a library:
     from build_dashboard import build
     html = build(outdir, title, note=None, provenance=None)
@@ -78,60 +82,94 @@ def grype_descriptor(grype_json_path):
 
 
 TEMPLATE = r"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en" data-theme="dark"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>__TITLE__ - SBOM coverage</title>
+<title>__TITLE__ - SBOM blind spots</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
-:root{--teal:#157A6E;--amber:#B7650B;--slate:#55636F;--red:#B83A4B;--ink:#1f2d33}
+:root{--bg:#0d1117;--surface:#161b22;--surface-2:#1c2128;--border:#30363d;--border-muted:#21262d;--text:#e6edf3;--muted:#8b949e;--faint:#6e7681;--accent:#58a6ff;--good:#3fb950;--warn:#d29922;--high:#db6d28;--crit:#f85149;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#fff}
-main{max-width:980px;margin:0 auto;padding:28px 20px 70px}
-h1{font-size:1.7rem;margin:0 0 6px}
-h2{font-size:1.25rem;margin:34px 0 10px;border-bottom:2px solid #EDEDED;padding-bottom:6px}
-.lede{color:var(--slate);margin:0 0 4px}
-.muted{color:var(--slate);font-size:.9rem}
-.banner{margin:16px 0 4px;padding:12px 16px;border-radius:8px;border-left:5px solid var(--amber);background:#FBF1E4;font-size:.95rem}
-.banner b{display:block;margin-bottom:3px}
-.stats{display:flex;flex-wrap:wrap;gap:22px;margin:14px 0 2px}
-.stat{display:flex;flex-direction:column}
-.stat .big{font-size:1.6rem;font-weight:700;line-height:1.1}
-.stat .l{font-size:.82rem;color:var(--slate)}
-.cov-head{font-size:1.02rem;margin:0 0 10px;font-weight:600}
-.bar{display:flex;height:17px;border-radius:4px;overflow:hidden;background:#F0F0F0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.6 "IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:rgba(13,17,23,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+.hbar{max-width:980px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600}
+.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--crit);box-shadow:0 0 0 3px rgba(248,81,73,.18)}
+.brand small{color:var(--muted);font-weight:400}
+.spacer{flex:1}
+.dl{font:inherit;font-size:13px;font-weight:500;color:var(--text);background:var(--surface-2);border:1px solid var(--border);padding:7px 14px;border-radius:7px;cursor:pointer;display:inline-flex;gap:7px;align-items:center}
+.dl:hover{border-color:var(--faint);background:#222932}
+.dl svg{width:15px;height:15px}
+main{max-width:980px;margin:0 auto;padding:10px 20px 80px}
+h1{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:21px;font-weight:600;margin:22px 0 4px;letter-spacing:-.01em}
+h2{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:32px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border-muted)}
+.lede{color:var(--muted);margin:0 0 4px;font-size:14px}
+.muted{color:var(--faint);font-size:13px}
+.banner{display:flex;gap:11px;align-items:flex-start;border:1px solid rgba(210,153,34,.3);background:rgba(210,153,34,.06);border-radius:8px;padding:13px 15px;margin:16px 0 4px;font-size:13.5px;color:#e4d6b0}
+.banner b{display:block;margin-bottom:2px;color:var(--warn)}
+.banner svg{width:17px;height:17px;flex:none;color:var(--warn);margin-top:2px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0 2px}
+@media(max-width:620px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{border:1px solid var(--border-muted);background:var(--surface);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column}
+.stat .big{font-size:27px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat .l{font-size:12.5px;color:var(--muted);margin-top:3px}
+.cov-head{font-size:15px;margin:0 0 12px;font-weight:600}
+#cov>div>b{display:block;font-size:13.5px;margin-bottom:8px;font-weight:600;color:var(--muted)}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--surface-2);border:1px solid var(--border-muted)}
 .bar i{display:block}
-.legend{display:flex;flex-wrap:wrap;gap:14px;margin:7px 0 0;font-size:.85rem;color:var(--slate)}
-.legend .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
-.cbreak{list-style:none;padding:0;margin:14px 0 8px}
-.cbreak li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid #ECECEC}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:9px 0 0;font-size:13px;color:var(--muted)}
+.legend .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.cbreak{list-style:none;padding:0;margin:14px 0 6px;border:1px solid var(--border-muted);border-radius:8px;overflow:hidden}
+.cbreak li{display:flex;gap:12px;align-items:baseline;padding:10px 14px;border-top:1px solid var(--border-muted);background:var(--surface)}
 .cbreak li:first-child{border-top:none}
-.cbreak .sw{width:11px;height:11px;border-radius:2px;flex:0 0 auto;position:relative;top:1px}
-.cbreak .lab{font-weight:600;min-width:150px}
-.cbreak .num{font-variant-numeric:tabular-nums;font-weight:700;min-width:30px}
-.cbreak .gl{color:var(--slate);font-size:.9rem}
-.bs{margin:16px 0 6px;padding:14px 18px;border-radius:8px;border-left:5px solid var(--teal);background:#EAF4F2}
-.bs.alert{border-left-color:var(--red);background:#FBEDEF}
-.bs h3{margin:0 0 4px;font-size:1.05rem}
-.bs>.sub{margin:0 0 10px;color:var(--slate);font-size:.9rem}
-.bs .grp{margin:9px 0}
-.bs .grp b{display:block;font-size:.95rem}
-.bs .grp b.ok{color:var(--teal)}
-.bs .grp b.bad{color:var(--red)}
-.bs .grp .gl{display:block;color:var(--slate);font-size:.9rem;margin-top:2px}
-.bs .files{margin:5px 0 0;padding-left:18px;font-size:.9rem;color:var(--slate)}
-.bs .files li{margin:2px 0}
-.tablewrap{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:.93rem}
-th,td{text-align:left;padding:7px 10px;border-bottom:1px solid #EDEDED;vertical-align:top}
-th{background:#FAFAFA;font-size:.85rem}
-th button{all:unset;cursor:pointer;font-weight:700}
-.sevm{color:var(--amber);font-weight:600}
-.sevc{color:var(--red);font-weight:700}
-.tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:10px 0}
-.tools input[type=search],.tools select{padding:6px 9px;border:1px solid #D6D6D6;border-radius:5px;font:inherit}
-.panel{background:#FBF1E4;border-left:4px solid var(--amber);padding:6px 20px 12px}
-.panel li{margin:6px 0}
+.cbreak .sw{width:10px;height:10px;border-radius:2px;flex:none;position:relative;top:1px}
+.cbreak .lab{font-weight:500;min-width:150px}
+.cbreak .num{font-family:"IBM Plex Mono",monospace;font-weight:600;min-width:30px;font-variant-numeric:tabular-nums}
+.cbreak .gl{color:var(--muted);font-size:13px}
+.bs{margin:16px 0 6px;padding:16px 20px;border-radius:10px;border:1px solid var(--border);border-left:3px solid var(--good);background:var(--surface)}
+.bs.alert{border-left-color:var(--crit)}
+.bs h3{margin:0 0 3px;font-size:16px}
+.bs>.sub{margin:0 0 6px;color:var(--muted);font-size:13.5px}
+.bs .grp{padding:12px 0;border-top:1px solid var(--border-muted)}
+.bs .grp b{display:block;font-size:14px;font-weight:600}
+.bs .grp b.ok{color:var(--good)}
+.bs .grp b.bad{color:var(--crit)}
+.bs .grp .gl{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+.bs .files{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.bs .files li{font-family:"IBM Plex Mono",monospace;font-size:12px;color:#c9d1d9;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:3px 8px}
+.bs .flag{margin-top:9px;font-size:13px;color:#e4b8b0;background:rgba(248,81,73,.08);border:1px solid rgba(248,81,73,.25);border-radius:7px;padding:8px 11px}
+.tablewrap{border:1px solid var(--border-muted);border-radius:10px;overflow-x:auto;margin-top:2px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--border-muted);vertical-align:top}
+th{white-space:nowrap}
+thead th{background:var(--surface-2);color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.03em;text-transform:uppercase}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:#1a212b}
+th button{all:unset;cursor:pointer;color:var(--muted);text-transform:uppercase;font-size:12px;letter-spacing:.03em;font-weight:600}
+th button:hover{color:var(--text)}
+td.v{font-family:"IBM Plex Mono",monospace;color:var(--muted);font-size:12.5px;white-space:nowrap}
+td.ids{font-family:"IBM Plex Mono",monospace;color:var(--muted);font-size:12px}
+td.count{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+.sevc{color:var(--crit);font-weight:600;white-space:nowrap}
+.sevm{color:var(--high);font-weight:600;white-space:nowrap}
+.tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0}
+.tools input[type=search],.tools select{padding:7px 10px;border:1px solid var(--border);border-radius:7px;font:inherit;font-size:13px;background:var(--surface);color:var(--text)}
+.tools input::placeholder{color:var(--faint)}
+.tools label{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.panel{border:1px solid var(--border);border-left:3px solid var(--warn);background:var(--surface);border-radius:10px;padding:4px 22px 14px}
+.panel ul{margin:12px 0 0;padding-left:18px}
+.panel li{margin:7px 0;color:var(--muted);font-size:13.5px}
 </style></head>
-<body><main>
+<body>
+<header><div class="hbar">
+  <span class="brand"><span class="dot"></span>SBOM Blind Spot Scanner <small>/ report</small></span>
+  <span class="spacer"></span>
+  <button class="dl" id="dlbtn" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10"/></svg>Download report</button>
+</div></header>
+<main>
 <h1>__TITLE__</h1>
 <p class="lede">What one scan found, and which parts of the picture this prototype cannot see.</p>
 __BANNER__
@@ -184,7 +222,7 @@ const linked=R.reduce((s,r)=>s+r.count,0), linkedRows=R.filter(r=>r.count>0).len
 [[R.length,"components listed"],[n("Lookup-ready"),"lookup-ready"],[linked,"vulnerability matches linked"],[linkedRows,"components with matches"]]
   .forEach(([v,l])=>{const s=el("div",undefined,"stat");s.append(el("span",String(v),"big"),el("span",l,"l"));$("sum").append(s)});
 
-const cats=[["Lookup-ready","var(--teal)","Lookup-ready"],["Insufficient data","var(--amber)","Missing details"],["Outside v0 scope","var(--slate)","Not yet supported"],["Excluded","#B8C2C8","Intentionally skipped"]];
+const cats=[["Lookup-ready","var(--good)","Lookup-ready"],["Insufficient data","var(--warn)","Missing details"],["Outside v0 scope","var(--faint)","Not yet supported"],["Excluded","#484f58","Intentionally skipped"]];
 function bar(label,counts){
   const wrap=el("div"),tot=counts.reduce((a,b)=>a+b,0)||1;
   wrap.append(el("b",label));
@@ -243,7 +281,7 @@ g2.append(el("span",outside.length
   :"Every component fell inside the prototype's ecosystem rules.","gl"));
 if(outside.length){const fl=el("ul",undefined,"files");
   outside.forEach(r=>fl.append(el("li",r.name+(r.version?" "+r.version:"")+" — "+(r.reason||"")+(r.count?"  ("+r.count+" matches found anyway)":""))));g2.append(fl)}
-if(outsideMatches){const note=el("p",undefined,"gl");note.style.marginTop="7px";
+if(outsideMatches){const note=el("p",undefined,"flag");
   note.textContent="Grype still found "+outsideMatches+" vulnerability matches in these components. “Outside this prototype's rules” does not mean unchecked, and it does not mean safe.";
   g2.append(note)}
 bs.append(g2);
@@ -269,8 +307,8 @@ bs.append(cv);
 const sevCls=s=>/critical/i.test(s)?"sevc":(/high|medium/i.test(s)?"sevm":undefined);
 const hits=R.filter(r=>r.count>0).sort((a,b)=>b.count-a.count);
 hits.forEach(r=>{const tr=el("tr");
-  tr.append(el("td",r.name),el("td",r.version||"-"),el("td",String(r.count)),
-            el("td",(r.ids||"").split("; ").join(", ")),el("td",r.sev,sevCls(r.sev)));
+  tr.append(el("td",r.name),el("td",r.version||"-","v"),el("td",String(r.count),"count"),
+            el("td",(r.ids||"").split("; ").join(", "),"ids"),el("td",r.sev,sevCls(r.sev)));
   $("hits").append(tr)});
 $("reconcile").textContent=linked+" matches are linked here across "+linkedRows+" components. "
   +(UNLINKED===0?"No finding was dropped by the join.":UNLINKED+" finding(s) could not be linked.")
@@ -285,12 +323,36 @@ function render(){
   r.sort((a,b)=>{const x=a[key],y=b[key];return (typeof x==="number"?x-y:String(x).localeCompare(String(y)))*dir});
   const shown=r.slice(0,300);
   $("rows").replaceChildren(...shown.map(x=>{const tr=el("tr");
-    tr.append(el("td",x.name),el("td",x.version||"-"),el("td",x.category),el("td",String(x.count)),
+    tr.append(el("td",x.name),el("td",x.version||"-","v"),el("td",x.category),el("td",String(x.count),"count"),
               el("td",x.reason||x.link||"-"));return tr}));
   $("shown").textContent="Showing "+shown.length+" of "+r.length+(r.length>300?" (search to narrow)":"");
 }
 ["q","cat","only"].forEach(id=>{$(id).oninput=render;$(id).onchange=render});
 render();
+
+// Download a static snapshot of the report, entirely in the browser.
+// Scripts are stripped from the copy so it doesn't re-render on open, and
+// nothing is sent anywhere -- the saved file is just the rendered report.
+(function(){
+  var btn=$("dlbtn");
+  if(!btn) return;
+  btn.addEventListener("click",function(){
+    try{
+      var clone=document.documentElement.cloneNode(true);
+      clone.querySelectorAll("script").forEach(function(s){s.remove();});
+      var db=clone.querySelector("#dlbtn"); if(db){db.remove();}
+      var out="<!doctype html>\n"+clone.outerHTML;
+      var blob=new Blob([out],{type:"text/html"});
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement("a");
+      var safe=((D&&D.title)||"report").replace(/[^a-z0-9]+/gi,"-").replace(/^-+|-+$/g,"").toLowerCase()||"report";
+      var day=new Date().toISOString().slice(0,10);
+      a.href=url; a.download="sbom-report-"+safe+"-"+day+".html";
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){URL.revokeObjectURL(url); a.remove();},0);
+    }catch(e){ window.alert("Could not generate the download: "+e.message); }
+  });
+})();
 </script></body></html>
 """
 
@@ -308,7 +370,12 @@ def build(outdir, title, note=None, extra_provenance=None):
 
     banner = ""
     if note:
-        banner = ('<div class="banner"><b>About this example</b>%s</div>'
+        banner = ('<div class="banner">'
+                  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                  'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
+                  'aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/>'
+                  '<path d="M12 10v4"/><path d="M12 17h.01"/></svg>'
+                  '<div><b>About this example</b>%s</div></div>'
                   % htmlmod.escape(note))
 
     prov_rows = list(extra_provenance or [])
