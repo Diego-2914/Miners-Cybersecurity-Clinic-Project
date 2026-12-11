@@ -165,7 +165,7 @@ td.count{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums
 </style></head>
 <body>
 <header><div class="hbar">
-  <span class="brand"><span class="dot"></span>SBOM Blind Spot Scanner <small>/ report</small></span>
+  <span class="brand">SBOM Blind Spot Scanner <small>/ report</small></span>
   <span class="spacer"></span>
   <button class="dl" id="dlbtn" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10"/></svg>Download report</button>
 </div></header>

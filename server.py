@@ -65,7 +65,7 @@ UPLOAD_FORM = """<!doctype html><html lang="en" data-theme="dark"><head><meta ch
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>%s</style></head>
 <body>
-<header><div class="hbar"><span class="dot"></span>SBOM Blind Spot Scanner <small>/ upload</small></div></header>
+<header><div class="hbar">SBOM Blind Spot Scanner <small>/ upload</small></div></header>
 <main><div class="card">
 <h1>Scan an SBOM for blind spots</h1>
 <p class="lede">Upload a CycloneDX JSON SBOM. It's scanned for known vulnerabilities, classified by what could actually be checked, and shown to you as a report -- nothing you upload is kept.</p>
